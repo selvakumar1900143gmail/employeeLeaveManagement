@@ -1,4 +1,5 @@
-import type { LeaveStatus } from '../types.ts';
+
+import type { LeaveStatus, PlannerStatus } from '../types.ts';
 
 const styles: Record<
     LeaveStatus,
@@ -23,8 +24,8 @@ const styles: Record<
 };
 
 export function StatusPill({
-                               status,
-                           }: {
+    status,
+}: {
     status: LeaveStatus;
 }) {
     const s = styles[status] ?? styles.CANCELLED;
@@ -33,17 +34,43 @@ export function StatusPill({
         <span
             className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${s.cls}`}
         >
-      {s.label}
-    </span>
+            {s.label}
+        </span>
     );
 }
 
-export function StatusIndicator({ status }: { status: 'PENDING' | 'APPROVED' }) {
-    const approved = status === 'APPROVED';
+export function StatusIndicator({
+    status,
+}: {
+    status: PlannerStatus;
+}) {
+    const indicators: Record<
+        PlannerStatus,
+        { label: string; color: string }
+    > = {
+        PENDING: {
+            label: 'Pending',
+            color: 'bg-pending',
+        },
+        APPROVED: {
+            label: 'Approved',
+            color: 'bg-brand',
+        },
+        REJECTED: {
+            label: 'Rejected',
+            color: 'bg-danger',
+        },
+    };
+
+    const indicator = indicators[status];
+
     return (
         <span className="inline-flex items-center gap-1.5 text-xs font-medium text-sub">
-      <span aria-hidden className={`size-2 rounded-full ${approved ? 'bg-brand' : 'bg-pending'}`} />
-            {approved ? 'Approved' : 'Pending'}
-    </span>
+            <span
+                aria-hidden
+                className={`size-2 rounded-full ${indicator.color}`}
+            />
+            {indicator.label}
+        </span>
     );
 }
