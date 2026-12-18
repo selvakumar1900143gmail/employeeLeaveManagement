@@ -20,33 +20,39 @@ export default function Approvals() {
     const [comments, setComments] = useState<Record<number, string>>({});
 
     const [error, setError] = useState('');
+    const [reloadKey, setReloadKey] = useState(0);
 
-    // Fetch pending requests and team history together.
-    const loadRequests = useCallback(async () => {
-        try {
-            const [pendingResponse, teamResponse] = await Promise.all([
-                api.get<LeaveDto[]>('/leaves/pending'),
-                api.get<LeaveDto[]>('/leaves/team'),
-            ]);
-
-            setPendingRequests(pendingResponse.data);
-
-            // Keep only requests that have already been decided.
-            const completedRequests = teamResponse.data.filter(
-                (leave) => leave.status !== 'PENDING'
-            );
-
-            setTeamHistory(completedRequests);
-            setError('');
-        } catch (error) {
-            setError(errMsg(error));
-        }
-    }, []);
-
-    // Load requests when the component first renders.
+    // Fetch pending requests and team history together; bump reloadKey to refresh.
     useEffect(() => {
-        loadRequests();
-    }, [loadRequests]);
+        let active = true;
+
+        Promise.all([
+            api.get<LeaveDto[]>('/leaves/pending'),
+            api.get<LeaveDto[]>('/leaves/team'),
+        ])
+            .then(([pendingResponse, teamResponse]) => {
+                if (!active) return;
+
+                setPendingRequests(pendingResponse.data);
+
+                // Keep only requests that have already been decided.
+                setTeamHistory(
+                    teamResponse.data.filter((leave) => leave.status !== 'PENDING')
+                );
+                setError('');
+            })
+            .catch((error: unknown) => {
+                if (active) setError(errMsg(error));
+            });
+
+        return () => {
+            active = false;
+        };
+    }, [reloadKey]);
+
+    const loadRequests = useCallback(() => {
+        setReloadKey((key) => key + 1);
+    }, []);
 
     // Approve or reject a leave request.
     const handleDecision = async (

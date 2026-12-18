@@ -24,7 +24,9 @@ import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 import java.util.Arrays;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
 @Configuration
 @EnableMethodSecurity
@@ -35,7 +37,13 @@ public class SecurityConfig {
     private final RestAuthenticationEntryPoint authenticationEntryPoint;
     private final RestAccessDeniedHandler accessDeniedHandler;
 
-    @Value("${app.frontend-url:http://localhost:5173}")
+    private static final List<String> DEFAULT_ALLOWED_ORIGINS = List.of(
+            "http://localhost:5173",
+            "https://employee-leave-management-smoky.vercel.app",
+            "https://employee-leave-management-*-selvakumar1900143gmail.vercel.app"
+    );
+
+    @Value("${app.frontend-url:}")
     private String frontendUrl;
 
     @Bean
@@ -81,17 +89,23 @@ public class SecurityConfig {
 
         CorsConfiguration cors = new CorsConfiguration();
 
-        cors.setAllowedOrigins(
-                Arrays.stream(frontendUrl.split(","))
-                        .map(String::trim)
-                        .toList()
-        );
+        // FRONTEND_URL (comma separated, wildcards allowed) is merged with the
+        // known Vercel/local origins so a misconfigured env var can't block login.
+        Set<String> origins = new LinkedHashSet<>(DEFAULT_ALLOWED_ORIGINS);
+        Arrays.stream(frontendUrl.split(","))
+                .map(String::trim)
+                .map(origin -> origin.replaceAll("/+$", ""))
+                .filter(origin -> !origin.isEmpty())
+                .forEach(origins::add);
+
+        cors.setAllowedOriginPatterns(List.copyOf(origins));
 
         cors.setAllowedMethods(
-                List.of("GET", "POST", "PUT", "DELETE", "OPTIONS")
+                List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
         );
 
         cors.setAllowedHeaders(List.of("*"));
+        cors.setMaxAge(3600L);
 
         UrlBasedCorsConfigurationSource source =
                 new UrlBasedCorsConfigurationSource();

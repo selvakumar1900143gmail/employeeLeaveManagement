@@ -12,7 +12,7 @@ const variants: Record<Variant, string> = {
     danger: 'border border-danger/40 bg-white text-danger hover:bg-danger-tint',
 };
 
-export const buttonClass = (variant: Variant = 'primary', extra = '') =>
+const buttonClass = (variant: Variant = 'primary', extra = '') =>
     `${base} ${variants[variant]} ${extra}`;
 
 export function Button({
