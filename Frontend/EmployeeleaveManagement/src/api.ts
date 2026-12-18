@@ -1,8 +1,18 @@
 
 import axios from 'axios';
 
+// Accept VITE_API_URL with or without the trailing "/api" so a misconfigured
+// deployment env var still reaches the Spring Boot controllers under /api.
+function resolveApiBaseUrl(): string {
+    const configured = (import.meta.env.VITE_API_URL || 'http://localhost:8085/api')
+        .trim()
+        .replace(/\/+$/, '');
+
+    return configured.endsWith('/api') ? configured : `${configured}/api`;
+}
+
 const api = axios.create({
-    baseURL: import.meta.env.VITE_API_URL || 'http://localhost:8085/api',
+    baseURL: resolveApiBaseUrl(),
 });
 
 api.interceptors.request.use((config) => {

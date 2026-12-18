@@ -17,6 +17,7 @@ export function LeaveTimeline({
                               }: LeaveTimelineProps) {
     const selectedDayRef = useRef<HTMLLIElement>(null);
     const isFirstScroll = useRef(true);
+    const firstDayIso = days[0]?.iso;
 
     useEffect(() => {
         const selectedElement = selectedDayRef.current;
@@ -29,7 +30,7 @@ export function LeaveTimeline({
         });
 
         isFirstScroll.current = false;
-    }, [days[0]?.iso]);
+    }, [firstDayIso]);
 
     return (
         <ol className="border-y border-line">

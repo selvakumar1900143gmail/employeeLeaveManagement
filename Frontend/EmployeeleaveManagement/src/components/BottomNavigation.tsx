@@ -1,5 +1,5 @@
 import { LogOut, MoreHorizontal } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { getName, isManager, signOut } from '../lib/session';
 import { EmployeeAvatar } from './EmployeeAvatar';
@@ -16,9 +16,11 @@ export function BottomNavigation() {
     const navigate = useNavigate();
     const employeeName = getName();
 
-    useEffect(() => {
+    const [menuPathname, setMenuPathname] = useState(pathname);
+    if (menuPathname !== pathname) {
+        setMenuPathname(pathname);
         setMenuOpen(false);
-    }, [pathname]);
+    }
 
     function handleSignOut() {
         signOut();

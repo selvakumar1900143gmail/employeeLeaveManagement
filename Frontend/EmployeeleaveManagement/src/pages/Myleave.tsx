@@ -52,22 +52,30 @@ export default function MyLeaves() {
     );
 
     const [error, setError] = useState('');
+    const [reloadKey, setReloadKey] = useState(0);
 
-    // Fetch the current employee's leave requests.
-    const loadLeaves = useCallback(async () => {
-        try {
-            const response = await api.get<LeaveDto[]>('/leaves/my');
-
-            setLeaveRequests(response.data);
-            setError('');
-        } catch (error) {
-            setError(errMsg(error));
-        }
-    }, []);
-
+    // Fetch the current employee's leave requests; bump reloadKey to refresh.
     useEffect(() => {
-        loadLeaves();
-    }, [loadLeaves]);
+        let active = true;
+
+        api.get<LeaveDto[]>('/leaves/my')
+            .then((response) => {
+                if (!active) return;
+                setLeaveRequests(response.data);
+                setError('');
+            })
+            .catch((error: unknown) => {
+                if (active) setError(errMsg(error));
+            });
+
+        return () => {
+            active = false;
+        };
+    }, [reloadKey]);
+
+    const loadLeaves = useCallback(() => {
+        setReloadKey((key) => key + 1);
+    }, []);
 
     // Cancel a leave request after getting user confirmation.
     const handleCancel = async (leaveId: number) => {
