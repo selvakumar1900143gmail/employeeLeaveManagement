@@ -1,6 +1,10 @@
+
 package com.employeeLeaveManagement.config;
 
 import com.employeeLeaveManagement.security.JwtFilter;
+import com.employeeLeaveManagement.security.RestAuthenticationEntryPoint;
+import com.employeeLeaveManagement.security.RestAccessDeniedHandler;
+
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.beans.factory.annotation.Value;
@@ -14,6 +18,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -27,6 +32,8 @@ import java.util.List;
 public class SecurityConfig {
 
     private final JwtFilter jwtFilter;
+    private final RestAuthenticationEntryPoint authenticationEntryPoint;
+    private final RestAccessDeniedHandler accessDeniedHandler;
 
     @Value("${app.frontend-url:http://localhost:5173}")
     private String frontendUrl;
@@ -51,11 +58,9 @@ public class SecurityConfig {
                         .anyRequest().authenticated()
                 )
 
-                .exceptionHandling(exception ->
-                        exception.authenticationEntryPoint(
-                                (request, response, error) ->
-                                        response.sendError(401)
-                        )
+                .exceptionHandling(exception -> exception
+                        .authenticationEntryPoint(authenticationEntryPoint)
+                        .accessDeniedHandler(accessDeniedHandler)
                 )
 
                 .addFilterBefore(
@@ -76,7 +81,6 @@ public class SecurityConfig {
 
         CorsConfiguration cors = new CorsConfiguration();
 
-        // supports one or many origins, comma-separated
         cors.setAllowedOrigins(
                 Arrays.stream(frontendUrl.split(","))
                         .map(String::trim)
